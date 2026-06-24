@@ -13,6 +13,7 @@
 #include <linux/acpi.h>
 #include <linux/fb.h>
 #include <linux/i2c.h>
+#include <linux/version.h>
 #include "gigabytekbd_driver.h"
 
 MODULE_AUTHOR("Hemanth Bollamreddi <blmhemu@gmail.com>");
@@ -32,6 +33,20 @@ MODULE_LICENSE("GPL v2");
 #define HIDRAW_FN_F12 0x04000083
 
 #define make_u32(a, b, c, d) a << 24 | b << 16 | c << 8 | d
+
+/*
+ * hid_report_raw_event() gained a bufsize parameter (the capacity of the data
+ * buffer, distinct from the report size) in newer kernels. Wrap it so the
+ * driver builds on both old and new signatures. Here the buffer and the report
+ * are both 4 bytes, so bufsize == size.
+ */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+#define gigabyte_kbd_report_raw_event(hdev, type, data, size, interrupt) \
+	hid_report_raw_event(hdev, type, data, size, size, interrupt)
+#else
+#define gigabyte_kbd_report_raw_event(hdev, type, data, size, interrupt) \
+	hid_report_raw_event(hdev, type, data, size, interrupt)
+#endif
 
 struct backlight_device* gigabyte_kbd_backlight_device;
 struct device_driver* gigabyte_kbd_touchpad_driver;
@@ -89,7 +104,7 @@ static int gigabyte_kbd_raw_event(struct hid_device *hdev, struct hid_report *re
 				return 0;
 
 			rd[0] = 0x03;rd[1] = 0x70;rd[2] = 0x00;
-			hid_report_raw_event(hdev, HID_INPUT_REPORT, rd, 4, 0);
+			gigabyte_kbd_report_raw_event(hdev, HID_INPUT_REPORT, rd, 4, 0);
 			rd[0] = 0x03;rd[1] = 0x00;rd[2] = 0x00;
 			return 1;
 		case HIDRAW_FN_F4:
@@ -97,7 +112,7 @@ static int gigabyte_kbd_raw_event(struct hid_device *hdev, struct hid_report *re
 				return 0;
 
 			rd[0] = 0x03;rd[1] = 0x6f;rd[2] = 0x00;
-			hid_report_raw_event(hdev, HID_INPUT_REPORT, rd, 4, 0);
+			gigabyte_kbd_report_raw_event(hdev, HID_INPUT_REPORT, rd, 4, 0);
 			rd[0] = 0x03;rd[1] = 0x00;rd[2] = 0x00;
 			return 1;
 		case HIDRAW_FN_F6:
