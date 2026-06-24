@@ -11,6 +11,8 @@
 #include <linux/backlight.h>
 #include <linux/device.h>
 #include <linux/acpi.h>
+#include <linux/fb.h>
+#include <linux/i2c.h>
 #include "gigabytekbd_driver.h"
 
 MODULE_AUTHOR("Hemanth Bollamreddi <blmhemu@gmail.com>");
